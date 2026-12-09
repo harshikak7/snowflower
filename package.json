@@ -1,0 +1,93 @@
+{
+  "name": "snowflower",
+  "displayName": "Snowflower",
+  "description": "Cozy falling SVG snowflakes and a roaming pixel-art Cat Snowman or Cozy Scarf Penguin for your VS Code window.",
+  "version": "1.1.0",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-github-username/snowflower.git"
+  },
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "snow",
+    "winter",
+    "christmas",
+    "pixel art",
+    "pet",
+    "snowman",
+    "penguin",
+    "cozy"
+  ],
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "snowflower.start",
+        "title": "Start Snow & Companion",
+        "category": "Snowflower"
+      },
+      {
+        "command": "snowflower.stop",
+        "title": "Stop & Remove",
+        "category": "Snowflower"
+      },
+      {
+        "command": "snowflower.configure",
+        "title": "Choose Companion & Snow",
+        "category": "Snowflower"
+      }
+    ],
+    "configuration": {
+      "title": "Snowflower",
+      "properties": {
+        "snowflower.companion": {
+          "type": "string",
+          "enum": [
+            "catSnowman",
+            "penguin",
+            "none"
+          ],
+          "enumDescriptions": [
+            "🐱⛄ Cat Snowman — cat ears, tilted top hat with a yellow band, carrot nose and a red scarf",
+            "🐧 Cozy Scarf Penguin — glossy eyes, rosy cheeks, yellow beak & feet and a red scarf",
+            "❄️ Snow Only — no companion"
+          ],
+          "default": "catSnowman",
+          "description": "Which pixel-art companion roams along the bottom of the window."
+        },
+        "snowflower.intensity": {
+          "type": "string",
+          "enum": [
+            "gentle",
+            "cozy",
+            "blizzard"
+          ],
+          "enumDescriptions": [
+            "Gentle Flurries — a few slow, drifting flakes",
+            "Cozy Snowfall — a steady, comfy snowfall",
+            "Winter Blizzard — lots of fast, wind-swept snow"
+          ],
+          "default": "cozy",
+          "description": "How heavily it snows."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "package": "npx @vscode/vsce package"
+  }
+}

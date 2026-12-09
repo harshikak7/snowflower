@@ -1,0 +1,4 @@
+.vscode/**
+DESIGN.md
+*.vsix
+assets/**

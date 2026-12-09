@@ -1,0 +1,19 @@
+{
+  // Fallback when the debugger can't start: Terminal > Run Task... >
+  // "Snowflower: Open test window (no debugger)".
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Snowflower: Open test window (no debugger)",
+      "type": "shell",
+      "command": "code",
+      "args": [
+        "--new-window",
+        "--disable-extensions",
+        "--extensionDevelopmentPath=${workspaceFolder}"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    }
+  ]
+}

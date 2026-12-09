@@ -1,0 +1,23 @@
+{
+  // F5 / Run > Start Debugging launches an "Extension Development Host" window
+  // with Snowflower loaded from this folder.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run Snowflower",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": [
+        "--extensionDevelopmentPath=${workspaceFolder}",
+        // Only load Snowflower in the test window, so other installed
+        // extensions can't crash its extension host.
+        "--disable-extensions"
+      ],
+      // Don't inject the js-debug bootloader (NODE_OPTIONS --require) into the
+      // extension host. Injecting it made the host abort with exit code 134,
+      // which closed the test window right after it opened.
+      "autoAttachChildProcesses": false,
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ]
+}
