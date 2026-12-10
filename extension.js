@@ -24,6 +24,12 @@ const COMPANION_ITEMS = [
   { id: 'none', label: '❄️ Snow Only (No Companion)', detail: 'Just the falling snowflakes' }
 ];
 
+const ROAM_SPEED_ITEMS = [
+  { id: 'slow', label: '🐢 Slow stroll', detail: 'An unhurried little waddle' },
+  { id: 'normal', label: '🚶 Normal', detail: 'The default walking pace' },
+  { id: 'fast', label: '🏃 Fast', detail: 'A brisk, busy trot' }
+];
+
 const INTENSITY_ITEMS = [
   { id: 'gentle', label: '🌨️ Gentle Flurries', detail: 'A few slow, drifting flakes' },
   { id: 'cozy', label: '❄️ Cozy Snowfall', detail: 'A comfy, steady snowfall (default)' },
@@ -58,7 +64,10 @@ function readConfig() {
   const cfg = vscode.workspace.getConfiguration('snowflower');
   return {
     companion: normalizeCompanion(cfg.get('companion', 'catSnowman')),
-    intensity: cfg.get('intensity', 'cozy')
+    intensity: cfg.get('intensity', 'cozy'),
+    hoverMessages: cfg.get('hoverMessages', true),
+    typingSnowflake: cfg.get('typingSnowflake', true),
+    roamSpeed: cfg.get('roamSpeed', 'normal')
   };
 }
 
@@ -181,28 +190,66 @@ function markCurrent(items, currentId) {
   }));
 }
 
+/**
+ * Steps 3 and 4 of the menu: on/off toggles plus walking speed.
+ * Pressing Escape on a step keeps the current values for that step.
+ */
+async function pickExtras(current) {
+  const result = {
+    hoverMessages: current.hoverMessages,
+    typingSnowflake: current.typingSnowflake,
+    roamSpeed: current.roamSpeed
+  };
+
+  const toggles = [
+    { id: 'hoverMessages', label: '💬 Hover messages', detail: 'Hover your companion to get a cute speech bubble' },
+    { id: 'typingSnowflake', label: '❄️ Typing snowflake', detail: 'A tiny pixel snowflake drifts by the caret while you type' }
+  ].map((t) => ({ ...t, picked: !!current[t.id] }));
+  const picked = await vscode.window.showQuickPick(toggles, {
+    title: 'Snowflower (3/4): Extras (Space to toggle, Enter to confirm)',
+    placeHolder: 'Checked items are on',
+    canPickMany: true,
+    ignoreFocusOut: true
+  });
+  if (picked) {
+    for (const t of toggles) result[t.id] = picked.some((p) => p.id === t.id);
+  }
+
+  const speed = await vscode.window.showQuickPick(markCurrent(ROAM_SPEED_ITEMS, current.roamSpeed), {
+    title: 'Snowflower (4/4): Companion walking speed',
+    placeHolder: 'How fast should your companion roam?',
+    ignoreFocusOut: true
+  });
+  if (speed) result.roamSpeed = speed.id;
+  return result;
+}
+
 async function configure(context) {
   const current = readConfig();
 
   const companion = await vscode.window.showQuickPick(markCurrent(COMPANION_ITEMS, current.companion), {
-    title: 'Snowflower (1/2): Choose your companion',
+    title: 'Snowflower (1/4): Choose your companion',
     placeHolder: 'Who should roam along the bottom of your editor?',
     ignoreFocusOut: true
   });
   if (!companion) return;
 
   const intensity = await vscode.window.showQuickPick(markCurrent(INTENSITY_ITEMS, current.intensity), {
-    title: 'Snowflower (2/2): Choose your snowfall',
+    title: 'Snowflower (2/4): Choose your snowfall',
     placeHolder: 'How much snow would you like?',
     ignoreFocusOut: true
   });
   const intensityId = intensity ? intensity.id : current.intensity;
+  const extras = await pickExtras(current);
 
   const cfg = vscode.workspace.getConfiguration('snowflower');
   suppressConfigListener = true;
   try {
     await cfg.update('companion', companion.id, vscode.ConfigurationTarget.Global);
     await cfg.update('intensity', intensityId, vscode.ConfigurationTarget.Global);
+    for (const key of ['hoverMessages', 'typingSnowflake', 'roamSpeed']) {
+      if (extras[key] !== current[key]) await cfg.update(key, extras[key], vscode.ConfigurationTarget.Global);
+    }
   } finally {
     suppressConfigListener = false;
   }

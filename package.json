@@ -3,11 +3,12 @@
   "displayName": "Snowflower",
   "description": "Cozy falling SVG snowflakes and a roaming pixel-art Cat Snowman or Cozy Scarf Penguin for your VS Code window.",
   "version": "1.1.0",
-  "publisher": "your-publisher-id",
+  "publisher": "harshika-dev",
   "license": "MIT",
+  "icon": "icon.png",
   "repository": {
     "type": "git",
-    "url": "https://github.com/your-github-username/snowflower.git"
+    "url": "https://github.com/harshikak7/snowflower"
   },
   "engines": {
     "vscode": "^1.80.0"
@@ -83,6 +84,31 @@
           ],
           "default": "cozy",
           "description": "How heavily it snows."
+        },
+        "snowflower.hoverMessages": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show a cute pixel-art speech bubble when you hover over your companion (it stops and faces you while the bubble is open). Click it for a happy hop."
+        },
+        "snowflower.typingSnowflake": {
+          "type": "boolean",
+          "default": true,
+          "description": "While typing in the editor, a tiny pixel snowflake drifts down next to the caret (at most one every 250ms; off when your OS asks for reduced motion)."
+        },
+        "snowflower.roamSpeed": {
+          "type": "string",
+          "enum": [
+            "slow",
+            "normal",
+            "fast"
+          ],
+          "enumDescriptions": [
+            "An unhurried little waddle",
+            "The default walking pace",
+            "A brisk, busy trot"
+          ],
+          "default": "normal",
+          "description": "How fast your companion walks along the bottom of the window."
         }
       }
     }

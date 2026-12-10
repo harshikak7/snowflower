@@ -358,6 +358,8 @@ function snowflowerMain(CONFIG) {
     }
 
     // --- Companion ------------------------------------------------------
+    var ROAM_SPEED = { slow: 0.65, normal: 1, fast: 1.5 };
+    var roamFactor = ROAM_SPEED[CONFIG.roamSpeed] || 1;
     var pet = null;
     if (SPRITES[CONFIG.companion]) {
       var root = document.createElement('div');
@@ -380,14 +382,36 @@ function snowflowerMain(CONFIG) {
       document.body.appendChild(root);
 
       pet = {
-        root: root, face: face, size: dims.w,
+        root: root, face: face, body: body, size: dims.w,
         x: rand(40, Math.max(60, W - 120)),
         dir: Math.random() < 0.5 ? -1 : 1,
         speed: rand(26, 38),
         mode: 'walk',
-        until: performance.now() + rand(3000, 7000)
+        until: performance.now() + rand(3000, 7000),
+        target: null, // random x the companion is walking towards
+        held: false   // true while the hover bubble is shown
       };
       setMode(pet, 'walk', performance.now());
+    }
+
+    /** Pick a new random spot along the bottom edge, at least ~80px away. */
+    function pickTarget(p, minX, maxX) {
+      var tx = rand(minX, maxX);
+      if (Math.abs(tx - p.x) < 80 && maxX - minX > 160) tx = p.x < (minX + maxX) / 2 ? Math.min(maxX, p.x + rand(80, 240)) : Math.max(minX, p.x - rand(80, 240));
+      p.target = tx;
+      p.dir = tx >= p.x ? 1 : -1;
+    }
+
+    /** Hover hold: stop walking and face forward; resume walking on release. */
+    function holdPet(on) {
+      if (!pet || pet.held === on) return;
+      pet.held = on;
+      if (on) {
+        pet.root.classList.remove('sf-walking', 'sf-looking', 'sf-hopping');
+        pet.face.style.transform = 'scaleX(1)';
+      } else {
+        setMode(pet, 'walk', performance.now());
+      }
     }
 
     function setMode(p, mode, now) {
@@ -396,7 +420,10 @@ function snowflowerMain(CONFIG) {
       if (mode === 'walk') {
         p.root.classList.add('sf-walking');
         p.until = now + rand(3500, 9000);
-        p.speed = rand(26, 38);
+        p.speed = rand(26, 38) * roamFactor;
+        p.target = null;
+      } else if (mode === 'rest') {
+        p.until = now + rand(1200, 2800);
       } else if (mode === 'look') {
         p.root.classList.add('sf-looking');
         p.until = now + rand(1600, 3200);
@@ -418,15 +445,27 @@ function snowflowerMain(CONFIG) {
       var minX = 6;
       var maxX = Math.max(minX + 1, W - size - 6);
 
+      if (p.held) {
+        if (p.x > maxX) { p.x = maxX; p.root.style.transform = 'translate3d(' + p.x.toFixed(1) + 'px,0,0)'; }
+        return;
+      }
+
       if (p.mode === 'walk') {
-        p.x += p.dir * p.speed * dt;
-        if (p.x <= minX) { p.x = minX; p.dir = 1; }
-        if (p.x >= maxX) { p.x = maxX; p.dir = -1; }
-        if (now > p.until) {
+        // Bounds come from the live window size, so a resize just re-clamps the target.
+        if (p.target === null || now > p.until) { pickTarget(p, minX, maxX); p.until = now + rand(3500, 9000); }
+        p.target = Math.min(Math.max(p.target, minX), maxX);
+        var step = p.speed * dt;
+        if (Math.abs(p.target - p.x) <= step) {
+          p.x = p.target;
+          p.target = null;
           var r = Math.random();
-          if (r < 0.45) setMode(p, 'look', now);
-          else if (r < 0.75) setMode(p, 'hop', now);
-          else { p.dir *= -1; setMode(p, 'walk', now); }
+          if (r < 0.3) setMode(p, 'look', now);
+          else if (r < 0.55) setMode(p, 'hop', now);
+          else if (r < 0.75) setMode(p, 'rest', now);
+          else { p.speed = rand(26, 38) * roamFactor; }
+        } else {
+          p.dir = p.target > p.x ? 1 : -1;
+          p.x += p.dir * step;
         }
       } else if (now > p.until) {
         if (Math.random() < 0.3) p.dir *= -1;
@@ -462,10 +501,29 @@ function snowflowerMain(CONFIG) {
     }
     raf = requestAnimationFrame(frame);
 
+    // Pause the whole loop while the window is hidden; resume without a time jump.
+    function onVisibility() {
+      if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
+      else if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+    document.addEventListener('visibilitychange', onVisibility);
+
+    var cleanups = [];
     window.__snowflower = {
       config: CONFIG,
+      pet: pet ? {
+        root: pet.root,
+        body: pet.body,
+        companion: CONFIG.companion,
+        hold: holdPet,
+        // While held, the hop plays in place: updatePet() skips movement until release.
+        hop: function () { setMode(pet, 'hop', performance.now()); }
+      } : null,
+      addCleanup: function (fn) { cleanups.push(fn); },
       destroy: function () {
+        cleanups.forEach(function (fn) { try { fn(); } catch (e) { /* ignore */ } });
         cancelAnimationFrame(raf);
+        document.removeEventListener('visibilitychange', onVisibility);
         window.removeEventListener('resize', onResize);
         layer.remove();
         style.remove();
@@ -479,10 +537,13 @@ function snowflowerMain(CONFIG) {
   else document.addEventListener('DOMContentLoaded', start, { once: true });
 }
 
+const { snowflowerExtras } = require('./extras');
+
 const COMPANIONS = ['catSnowman', 'penguin', 'none'];
 // Settings from v1.0 map onto the new companions.
 const LEGACY = { snowman: 'catSnowman', polarbear: 'penguin' };
 const INTENSITIES = ['gentle', 'cozy', 'blizzard'];
+const ROAM_SPEEDS = ['slow', 'normal', 'fast'];
 
 /**
  * Build the standalone browser script that gets written next to workbench.html.
@@ -497,12 +558,18 @@ function normalizeCompanion(id) {
 function getRendererScript(config) {
   const safe = {
     companion: normalizeCompanion(config && config.companion),
-    intensity: INTENSITIES.includes(config && config.intensity) ? config.intensity : 'cozy'
+    intensity: INTENSITIES.includes(config && config.intensity) ? config.intensity : 'cozy',
+    hoverMessages: !(config && config.hoverMessages === false),
+    typingSnowflake: !(config && config.typingSnowflake === false),
+    roamSpeed: ROAM_SPEEDS.includes(config && config.roamSpeed) ? config.roamSpeed : 'normal'
   };
   return (
     '/* Snowflower ❄ — injected by the Snowflower VS Code extension. Remove with "Snowflower: Stop & Remove". */\n' +
-    ';(' + snowflowerMain.toString() + ')(' + JSON.stringify(safe) + ');\n'
+    ';(' + snowflowerMain.toString() + ')(' + JSON.stringify(safe) + ');\n' +
+    // Extras run after the main renderer has started (it may wait for DOMContentLoaded).
+    ';(function () { var run = function () { (' + snowflowerExtras.toString() + ')(' + JSON.stringify(safe) + '); };\n' +
+    'if (document.body && document.head) run(); else document.addEventListener(\'DOMContentLoaded\', run, { once: true }); })();\n'
   );
 }
 
-module.exports = { getRendererScript, normalizeCompanion, COMPANIONS, INTENSITIES };
+module.exports = { getRendererScript, normalizeCompanion, COMPANIONS, INTENSITIES, ROAM_SPEEDS };
