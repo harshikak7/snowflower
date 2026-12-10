@@ -2,7 +2,7 @@
   "name": "snowflower",
   "displayName": "Snowflower",
   "description": "Cozy falling SVG snowflakes and a roaming pixel-art Cat Snowman or Cozy Scarf Penguin for your VS Code window.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "harshika-dev",
   "license": "MIT",
   "icon": "icon.png",

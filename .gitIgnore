@@ -1,0 +1,2 @@
+echo "*.vsix" >> .gitignore
+echo "*.vsix" >> .vscodeignore
